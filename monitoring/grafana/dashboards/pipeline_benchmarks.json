@@ -1,0 +1,256 @@
+{
+  "title": "NYC Taxi Pipeline — Spark vs Ray Benchmarks",
+  "uid": "nyc-taxi-bench",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Pipeline Execution Times",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Spark — Total Time (s)",
+      "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "fixed", "fixedColor": "#E87722" },
+          "thresholds": { "mode": "absolute", "steps": [{ "value": 0, "color": "green" }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "graphMode": "none" },
+      "targets": [{
+        "expr": "pipeline_execution_seconds{framework=\"spark\",phase=\"total\"}",
+        "legendFormat": "Spark Total"
+      }],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Ray — Total Time (s)",
+      "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "fixed", "fixedColor": "#1E88E5" },
+          "thresholds": { "mode": "absolute", "steps": [{ "value": 0, "color": "green" }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "graphMode": "none" },
+      "targets": [{
+        "expr": "pipeline_execution_seconds{framework=\"ray\",phase=\"total\"}",
+        "legendFormat": "Ray Total"
+      }],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Spark UDF Time (s)  ← JVM overhead",
+      "gridPos": { "x": 8, "y": 1, "w": 4, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "fixed", "fixedColor": "#E87722" },
+          "thresholds": { "mode": "absolute", "steps": [{ "value": 0, "color": "green" }, { "value": 5, "color": "orange" }, { "value": 30, "color": "red" }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "graphMode": "none" },
+      "targets": [{
+        "expr": "pipeline_execution_seconds{framework=\"spark\",phase=\"udf\"}",
+        "legendFormat": "Spark UDF"
+      }],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Ray UDF Time (s)  ← Python-native",
+      "gridPos": { "x": 12, "y": 1, "w": 4, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "fixed", "fixedColor": "#1E88E5" },
+          "thresholds": { "mode": "absolute", "steps": [{ "value": 0, "color": "green" }, { "value": 5, "color": "orange" }, { "value": 30, "color": "red" }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "graphMode": "none" },
+      "targets": [{
+        "expr": "pipeline_execution_seconds{framework=\"ray\",phase=\"udf\"}",
+        "legendFormat": "Ray UDF"
+      }],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "UDF Speedup  (Spark÷Ray)",
+      "gridPos": { "x": 16, "y": 1, "w": 4, "h": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "x",
+          "decimals": 2,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [
+            { "value": 0,   "color": "red"   },
+            { "value": 1,   "color": "yellow"},
+            { "value": 1.5, "color": "green" }
+          ]}
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "graphMode": "none" },
+      "targets": [{
+        "expr": "pipeline_execution_seconds{framework=\"spark\",phase=\"udf\"} / pipeline_execution_seconds{framework=\"ray\",phase=\"udf\"}",
+        "legendFormat": "UDF Speedup"
+      }],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "Phase Breakdown — Spark vs Ray",
+      "gridPos": { "x": 0, "y": 5, "w": 14, "h": 9 },
+      "fieldConfig": {
+        "defaults": { "unit": "s" },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Spark" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#E87722" } }] },
+          { "matcher": { "id": "byName", "options": "Ray"   }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#1E88E5" } }] }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xTickLabelRotation": 0,
+        "groupWidth": 0.7,
+        "barWidth": 0.97,
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      },
+      "targets": [
+        { "expr": "pipeline_execution_seconds{framework=\"spark\",phase!=\"total\"}", "legendFormat": "Spark — {{phase}}", "instant": true },
+        { "expr": "pipeline_execution_seconds{framework=\"ray\",phase!=\"total\"}",   "legendFormat": "Ray — {{phase}}",   "instant": true }
+      ],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Full Metrics Table",
+      "gridPos": { "x": 14, "y": 5, "w": 10, "h": 9 },
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "options": { "showHeader": true, "sortBy": [{ "displayName": "Phase" }] },
+      "targets": [
+        { "expr": "pipeline_execution_seconds", "legendFormat": "{{framework}} / {{phase}}", "instant": true },
+        { "expr": "pipeline_peak_cpu_percent",  "legendFormat": "{{framework}} peak_cpu",    "instant": true },
+        { "expr": "pipeline_peak_memory_mb",    "legendFormat": "{{framework}} peak_mem_mb", "instant": true }
+      ],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Node System Resources",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "CPU Usage % — per Node",
+      "gridPos": { "x": 0, "y": 15, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": { "lineWidth": 2, "fillOpacity": 10 }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "100 - (avg by (node) (rate(node_cpu_seconds_total{mode=\"idle\"}[30s])) * 100)",
+          "legendFormat": "CPU — {{node}}"
+        }
+      ],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Memory Usage % — per Node",
+      "gridPos": { "x": 12, "y": 15, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": { "lineWidth": 2, "fillOpacity": 10 }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        {
+          "expr": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100",
+          "legendFormat": "Mem — {{node}}"
+        }
+      ],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Network I/O — per Node (bytes/s)",
+      "gridPos": { "x": 0, "y": 23, "w": 12, "h": 7 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": { "lineWidth": 2 }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "expr": "rate(node_network_receive_bytes_total{device!~\"lo|docker.*|veth.*\"}[30s])", "legendFormat": "rx — {{node}} {{device}}" },
+        { "expr": "rate(node_network_transmit_bytes_total{device!~\"lo|docker.*|veth.*\"}[30s])", "legendFormat": "tx — {{node}} {{device}}" }
+      ],
+      "datasource": "Prometheus"
+    },
+
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Disk I/O — per Node (bytes/s)",
+      "gridPos": { "x": 12, "y": 23, "w": 12, "h": 7 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": { "lineWidth": 2 }
+        }
+      },
+      "options": { "tooltip": { "mode": "multi" }, "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "expr": "rate(node_disk_read_bytes_total[30s])",    "legendFormat": "read — {{node}} {{device}}" },
+        { "expr": "rate(node_disk_written_bytes_total[30s])", "legendFormat": "write — {{node}} {{device}}" }
+      ],
+      "datasource": "Prometheus"
+    }
+  ]
+}

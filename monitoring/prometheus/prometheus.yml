@@ -1,0 +1,28 @@
+global:
+  scrape_interval:     5s
+  evaluation_interval: 5s
+
+scrape_configs:
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "pushgateway"
+    honor_labels: true
+    static_configs:
+      - targets: ["pushgateway:9091"]
+
+  # Master node system metrics
+  - job_name: "node_master"
+    static_configs:
+      - targets: ["node_exporter:9100"]
+        labels:
+          node: "master"
+
+  # Worker node system metrics — update WORKER_IP after running setup_monitoring.sh
+  - job_name: "node_worker"
+    static_configs:
+      - targets: ["WORKER_IP:9100"]
+        labels:
+          node: "worker"
